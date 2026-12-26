@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI 面试官</title>
+<style>
+  :root {
+    --primary: #3B5BDB;
+    --primary-2: #5C7CFA;
+    --primary-soft: #EDF0FE;
+    --bg: #F7F8FA;
+    --card: #FFFFFF;
+    --text: #1F2430;
+    --muted: #6B7280;
+    --line: #E8EAEF;
+    --green: #2F9E44;
+    --red: #E03131;
+    --amber: #F59F00;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(31, 36, 48, .04), 0 8px 24px rgba(31, 36, 48, .06);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; font-size: inherit; cursor: pointer; }
+  input, textarea, select { font-family: inherit; font-size: inherit; color: inherit; }
+  .hidden { display: none !important; }
+
+  #app { max-width: 900px; margin: 0 auto; padding: 0 20px; }
+
+  /* ---------- 顶栏 ---------- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-dot {
+    width: 26px; height: 26px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    box-shadow: 0 4px 10px rgba(59, 91, 219, .28);
+  }
+  .brand-name { font-size: 17px; font-weight: 600; letter-spacing: .3px; }
+  .icon-btn {
+    border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    height: 34px; padding: 0 12px; border-radius: 10px;
+    transition: all .18s ease;
+  }
+  .icon-btn:hover { color: var(--primary); border-color: var(--primary-2); transform: translateY(-1px); }
+
+  /* ---------- 视图 ---------- */
+  .view { padding: 12px 0 40px; animation: rise .35s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+  .top-actions { display: flex; gap: 8px; }
+  .pill {
+    display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 4px;
+    background: var(--primary-soft); color: var(--primary); border-radius: 999px; font-size: 12px; line-height: 18px;
+  }
+  .pill.err { background: #FDECEC; color: var(--red); }
+
+  .section-title { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  .history-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .history-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hist-item {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow); animation: rise .25s ease both;
+  }
+  .hist-score {
+    width: 46px; height: 46px; flex: 0 0 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 17px; color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-2));
+  }
+  .hist-main { flex: 1; min-width: 220px; }
+  .hist-title { font-weight: 600; }
+  .hist-meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .hist-btns { display: flex; gap: 8px; }
+  .source-tag { border-radius: 999px; padding: 1px 9px; font-size: 12px; margin-left: 6px; }
+  .source-tag.ai { background: var(--primary-soft); color: var(--primary); }
+  .source-tag.offline { background: #F2F3F6; color: var(--muted); }
+  .source-tag.fail { background: #FDECEC; color: var(--red); }
+  .empty-box { text-align: center; color: var(--muted); padding: 40px 16px; }
+
+  .drawer-sub { font-size: 14px; font-weight: 600; margin: 18px 0 8px; }
+  .guide-scene { background: var(--primary-soft); border: 1px solid #DDE3FB; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; color: var(--primary); }
+  .guide-steps { margin: 0; padding-left: 20px; }
+  .guide-steps li { font-size: 13px; margin-bottom: 10px; }
+  .guide-steps .op { font-weight: 600; }
+  .guide-steps .ob { color: var(--muted); }
+  .impl-list { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .impl-item { padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .impl-item:last-child { border-bottom: none; }
+  .impl-item .n { font-weight: 600; }
+  .impl-item .d { color: var(--muted); font-size: 12.5px; }
+  .impl-tag { border-radius: 999px; padding: 1px 8px; font-size: 11.5px; margin-left: 6px; white-space: nowrap; }
+  .impl-tag.real { background: #EAF7EE; color: var(--green); }
+  .impl-tag.fake { background: #FFF4E0; color: #A66A00; }
+
+  .log-list { max-height: 62vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #FCFCFD; }
+  .log-item { font-size: 12.5px; padding: 6px 8px; border-bottom: 1px dashed var(--line); }
+  .log-item:last-child { border-bottom: none; }
+  .log-item .lt { color: var(--muted); margin-right: 8px; }
+  .log-item.error { color: var(--red); }
+  .log-item.warn { color: #B47900; }
+
+  .err-card {
+    align-self: flex-start; width: 92%; max-width: 640px;
+    background: #FFF7F7; border: 1px solid #F5C2C2; border-radius: 12px; padding: 14px 16px; animation: rise .3s ease both;
+  }
+  .err-card .et { font-weight: 600; color: var(--red); margin-bottom: 4px; }
+  .err-card .ed { font-size: 13.5px; color: #7A3B3B; white-space: pre-wrap; word-break: break-word; }
+  .err-card .ea { margin-top: 10px; display: flex; gap: 8px; }
+  .ok-card {
+    align-self: flex-start; width: 92%; max-width: 640px;
+    background: #F3FBF5; border: 1px solid #C8E6CE; border-radius: 12px; padding: 12px 16px; font-size: 13.5px; color: #256029;
+  }
+
+  /* ---------- 岗位页 ---------- */
+  .hero { text-align: center; padding: 44px 0 28px; }
+  .hero h1 { font-size: 28px; font-weight: 600; margin: 0 0 10px; letter-spacing: .5px; }
+  .hero p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  .panel {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 22px; box-shadow: var(--shadow);
+  }
+  .job-input {
+    width: 100%; border: 1px solid var(--line); border-radius: 12px;
+    padding: 16px 18px; font-size: 17px; outline: none; background: #FCFCFD;
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  .job-input:focus { border-color: var(--primary-2); box-shadow: 0 0 0 3px rgba(92, 124, 250, .14); background: #fff; }
+  .job-input::placeholder { color: #B6BCC8; }
+
+  .chips-label { margin: 18px 0 10px; color: var(--muted); font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1px solid var(--line); background: #FCFCFD; color: var(--text);
+    padding: 7px 14px; border-radius: 999px; font-size: 14px;
+    transition: all .18s ease;
+  }
+  .chip:hover { transform: translateY(-1px); border-color: var(--primary-2); color: var(--primary); background: var(--primary-soft); }
+  .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .primary-btn {
+    width: 100%; margin-top: 20px; height: 46px; border: none; border-radius: 12px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff;
+    font-size: 16px; font-weight: 500; letter-spacing: .5px;
+    box-shadow: 0 6px 18px rgba(59, 91, 219, .24);
+    transition: transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+  }
+  .primary-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(59, 91, 219, .3); }
+  .primary-btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+  .home-hint { margin-top: 12px; text-align: center; color: var(--muted); font-size: 12.5px; }
+
+  .key-row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 16px; padding: 10px 12px;
+    background: #FCFCFD; border: 1px dashed #D8DDEA; border-radius: 12px;
+  }
+  .key-row input {
+    flex: 1; min-width: 200px; border: 1px solid var(--line); border-radius: 9px;
+    padding: 7px 11px; font-size: 13px; outline: none; background: #fff;
+  }
+  .key-row input:focus { border-color: var(--primary-2); }
+
+  .classify-bar {
+    margin-top: 16px; padding: 14px 16px; border-radius: 12px;
+    background: var(--primary-soft); border: 1px solid #DDE3FB;
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    animation: rise .3s ease both;
+  }
+  .classify-bar .txt { flex: 1; min-width: 240px; font-size: 14px; }
+  .classify-bar .txt b { color: var(--primary); font-weight: 600; }
+  .classify-bar .reason { color: var(--muted); font-size: 13px; }
+  .classify-bar select {
+    border: 1px solid #D3DAF7; background: #fff; border-radius: 9px; padding: 6px 8px; outline: none;
+  }
+
+  /* ---------- 面试页 ---------- */
+  .interview-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; margin-bottom: 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+    position: sticky; top: 8px; z-index: 5;
+  }
+  .job-tag { font-weight: 600; }
+  .cat-tag { color: var(--primary); background: var(--primary-soft); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+  .progress-wrap { flex: 1; }
+  .progress-text { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .progress-track { height: 5px; background: var(--line); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--primary-2)); border-radius: 999px; transition: width .5s ease; }
+
+  .key-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 12px; margin-bottom: 12px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow);
+  }
+  .key-bar input {
+    flex: 1; min-width: 200px; border: 1px solid var(--line); border-radius: 9px;
+    padding: 7px 11px; font-size: 13px; outline: none; background: #FCFCFD;
+  }
+  .key-bar input:focus { border-color: var(--primary-2); background: #fff; }
+  .mini-btn {
+    border: 1px solid var(--line); background: #fff; color: var(--muted);
+    padding: 7px 12px; border-radius: 9px; font-size: 13px; transition: all .18s ease;
+  }
+  .mini-btn:hover { color: var(--primary); border-color: var(--primary-2); transform: translateY(-1px); }
+  .mini-btn.solid { background: linear-gradient(135deg, var(--primary), var(--primary-2)); border-color: transparent; color: #fff; }
+  .mode-badge {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted);
+    background: #F2F3F6; border-radius: 999px; padding: 5px 11px; white-space: nowrap;
+  }
+  .mode-badge i { width: 6px; height: 6px; border-radius: 50%; background: #B6BCC8; }
+  .mode-badge.online { color: var(--green); background: #EAF7EE; }
+  .mode-badge.online i { background: var(--green); box-shadow: 0 0 0 3px rgba(47, 158, 68, .16); }
+
+  .msgs { display: flex; flex-direction: column; gap: 14px; padding: 6px 2px 130px; }
+  .bubble { max-width: 78%; padding: 13px 16px; border-radius: 14px; font-size: 15px; white-space: pre-wrap; word-break: break-word; animation: rise .28s ease both; }
+  .bubble.ai { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-top-left-radius: 4px; box-shadow: var(--shadow); }
+  .bubble.me { align-self: flex-end; background: linear-gradient(135deg, var(--primary), var(--primary-2)); color: #fff; border-top-right-radius: 4px; box-shadow: 0 6px 16px rgba(59, 91, 219, .2); }
+  .thinking { display: inline-flex; gap: 4px; align-items: center; }
+  .thinking i { width: 6px; height: 6px; border-radius: 50%; background: var(--primary-2); animation: blink 1.2s infinite; }
+  .thinking i:nth-child(2) { animation-delay: .2s; }
+  .thinking i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: .25; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+
+  .eval-card {
+    align-self: flex-start; width: 92%; max-width: 640px;
+    background: #FCFCFD; border: 1px dashed #CFD6EC; border-radius: 12px; padding: 14px 16px;
+    animation: rise .3s ease both;
+  }
+  .eval-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .score-badge {
+    width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 17px; color: #fff; background: var(--amber);
+  }
+  .score-badge.good { background: var(--green); }
+  .score-badge.bad { background: var(--red); }
+  .eval-title { font-size: 14px; font-weight: 600; }
+  .eval-sub { font-size: 12px; color: var(--muted); }
+  .eval-rows { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
+  .eval-row { display: flex; gap: 8px; }
+  .eval-row .k { color: var(--muted); flex: 0 0 62px; }
+  .eval-row ul { margin: 0; padding-left: 16px; }
+
+  .composer {
+    position: fixed; left: 0; right: 0; bottom: 0; background: rgba(247, 248, 250, .92);
+    backdrop-filter: blur(8px); border-top: 1px solid var(--line); padding: 12px 0 16px; z-index: 20;
+  }
+  .composer-inner { max-width: 900px; margin: 0 auto; padding: 0 20px; display: flex; gap: 10px; align-items: flex-end; }
+  .composer textarea {
+    flex: 1; resize: none; height: 62px; max-height: 160px; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 12px; background: #fff; outline: none;
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  .composer textarea:focus { border-color: var(--primary-2); box-shadow: 0 0 0 3px rgba(92, 124, 250, .14); }
+  .composer textarea:disabled { background: #F2F3F6; }
+  .send-btn {
+    height: 62px; padding: 0 22px; border: none; border-radius: 12px; color: #fff; font-weight: 500;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2)); box-shadow: 0 6px 16px rgba(59, 91, 219, .22);
+    transition: transform .18s ease, opacity .18s ease;
+  }
+  .send-btn:hover { transform: translateY(-1px); }
+  .send-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .finish-btn {
+    height: 62px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--line);
+    background: #fff; color: var(--muted); transition: all .18s ease;
+  }
+  .finish-btn:hover { color: var(--red); border-color: #F3C6C6; }
+
+  /* ---------- 报告页 ---------- */
+  .report-hero { display: flex; align-items: center; gap: 22px; padding: 24px; flex-wrap: wrap; }
+  .overall { display: flex; align-items: baseline; gap: 6px; }
+  .overall .num { font-size: 52px; font-weight: 600; line-height: 1; background: linear-gradient(135deg, var(--primary), var(--primary-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .overall .unit { color: var(--muted); font-size: 15px; }
+  .report-summary { flex: 1; min-width: 260px; color: var(--muted); font-size: 14.5px; }
+
+  .report-grid { display: grid; grid-template-columns: 320px 1fr; gap: 16px; margin-top: 16px; }
+  .radar-box { padding: 18px; text-align: center; }
+  .radar-poly { transform-origin: 150px 150px; animation: grow .9s cubic-bezier(.2, .8, .3, 1) both; }
+  @keyframes grow { from { transform: scale(.05); opacity: .2; } to { transform: scale(1); opacity: 1; } }
+  .lists { display: flex; flex-direction: column; gap: 14px; }
+  .list-card { padding: 16px 18px; }
+  .list-card h4 { margin: 0 0 8px; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .list-card h4 span.dot { width: 7px; height: 7px; border-radius: 50%; }
+  .list-card ul { margin: 0; padding-left: 18px; color: #41485A; font-size: 14px; }
+  .list-card li { margin-bottom: 4px; }
+
+  .review { margin-top: 16px; padding: 8px 18px 18px; }
+  .review h3 { font-size: 16px; font-weight: 600; margin: 14px 0 4px; }
+  .review-item { border-top: 1px solid var(--line); padding: 12px 0; }
+  .review-q { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; }
+  .review-q .idx { color: var(--muted); font-size: 13px; flex: 0 0 auto; }
+  .review-q .sc { margin-left: auto; font-weight: 600; color: var(--primary); }
+  .review-a { margin-top: 6px; color: var(--muted); font-size: 13.5px; display: none; white-space: pre-wrap; }
+  .review-item.open .review-a { display: block; animation: rise .25s ease both; }
+  .review-toggle { border: none; background: none; color: var(--primary); font-size: 13px; padding: 0; margin-top: 6px; }
+
+  .report-actions { display: flex; gap: 12px; margin-top: 18px; }
+  .ghost-btn {
+    flex: 1; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--text);
+    transition: all .18s ease;
+  }
+  .ghost-btn:hover { transform: translateY(-1px); border-color: var(--primary-2); color: var(--primary); }
+
+  /* ---------- 设置抽屉 ---------- */
+  .mask { position: fixed; inset: 0; background: rgba(31, 36, 48, .32); z-index: 40; animation: fade .2s ease both; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  .drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 380px; max-width: 92vw; z-index: 41;
+    background: #fff; box-shadow: -8px 0 32px rgba(31, 36, 48, .14); padding: 22px;
+    overflow-y: auto; animation: slide .28s ease both;
+  }
+  @keyframes slide { from { transform: translateX(100%); } to { transform: none; } }
+  .drawer h3 { margin: 0 0 4px; font-size: 18px; font-weight: 600; }
+  .drawer .hint { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; outline: none; background: #FCFCFD;
+  }
+  .field input:focus, .field select:focus { border-color: var(--primary-2); background: #fff; }
+  .radios { display: flex; flex-direction: column; gap: 8px; }
+  .radio-item {
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; background: #FCFCFD;
+    transition: all .18s ease;
+  }
+  .radio-item.active { border-color: var(--primary); background: var(--primary-soft); }
+  .radio-item .t { font-size: 14px; font-weight: 500; }
+  .radio-item .d { font-size: 12px; color: var(--muted); }
+  .drawer-actions { display: flex; gap: 10px; margin-top: 8px; }
+
+  /* ---------- Toast ---------- */
+  .toast-wrap { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .toast {
+    background: rgba(31, 36, 48, .92); color: #fff; padding: 9px 16px; border-radius: 10px; font-size: 13.5px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .18); animation: rise .25s ease both; max-width: 80vw;
+  }
+  .toast.err { background: rgba(224, 49, 49, .94); }
+
+  @media (max-width: 720px) {
+    .report-grid { grid-template-columns: 1fr; }
+    .bubble { max-width: 88%; }
+    .eval-card { width: 100%; }
+    .hero { padding: 28px 0 20px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand"><div class="brand-dot"></div><div class="brand-name">AI 面试官</div></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-guide">路径/状态</button>
+      <button class="icon-btn" id="btn-history">记录 <span class="pill" id="history-count">0</span></button>
+      <button class="icon-btn" id="btn-logs">日志 <span class="pill err hidden" id="log-alert">!</span></button>
+      <button class="icon-btn" id="btn-settings">设置</button>
+    </div>
+  </div>
+
+  <!-- 岗位页 -->
+  <section class="view" id="view-setup">
+    <div class="hero">
+      <h1>来一场真实的模拟面试</h1>
+      <p>输入你想面试的岗位，我会自动识别工种并开始提问</p>
+    </div>
+    <div class="panel">
+      <input class="job-input" id="job-input" placeholder="输入岗位，如：Java 后端 / 短视频运营 / 护士" autocomplete="off" maxlength="40" />
+      <div class="chips-label">或直接选择一个大类工种</div>
+      <div class="chips" id="chips"></div>
+      <div class="classify-bar hidden" id="classify-bar">
+        <div class="txt" id="classify-text"></div>
+        <select id="classify-select" title="手动纠正大类"></select>
+      </div>
+      <button class="primary-btn" id="btn-start">开始面试</button>
+      <div class="key-row">
+        <span class="mode-badge" id="home-mode-badge"><i></i>离线模式</span>
+        <input type="password" id="home-key" placeholder="填入你自己的 API Key 即可启用 AI（不填则全程离线）" />
+        <button class="mini-btn solid" id="home-key-connect">接入 AI</button>
+        <button class="mini-btn hidden" id="home-key-disconnect">切回离线</button>
+      </div>
+      <div class="home-hint" id="home-hint">本站不内置任何 API Key，AI 能力完全使用你自己的密钥</div>
+      <div class="home-hint" id="home-fake-hint">离线题库、规则点评、规则报告为临时假实现；点顶栏「路径/状态」看跟做步骤与实现状态</div>
+    </div>
+  </section>
+
+  <!-- 面试页 -->
+  <section class="view hidden" id="view-interview">
+    <div class="interview-head">
+      <span class="job-tag" id="iv-job"></span>
+      <span class="cat-tag" id="iv-cat"></span>
+      <div class="progress-wrap">
+        <div class="progress-text" id="iv-progress-text">第 1 / 6 题</div>
+        <div class="progress-track"><div class="progress-fill" id="iv-progress-fill"></div></div>
+      </div>
+    </div>
+    <div class="key-bar">
+      <span class="mode-badge" id="iv-mode-badge"><i></i>离线模式 · 内置题库</span>
+      <input type="password" id="iv-key" placeholder="可选：填入你的 API Key，接入真实 AI 面试官" />
+      <button class="mini-btn solid" id="iv-key-connect">接入 AI</button>
+      <button class="mini-btn hidden" id="iv-key-disconnect">切回离线</button>
+    </div>
+    <div class="msgs" id="msgs"></div>
+  </section>
+
+  <!-- 报告页 -->
+  <section class="view hidden" id="view-report">
+    <div class="panel report-hero">
+      <div class="overall"><span class="num" id="rp-score">--</span><span class="unit">/ 100</span></div>
+      <div class="report-summary" id="rp-summary"></div>
+      <div class="hist-meta" id="rp-meta"></div>
+    </div>
+    <div class="report-grid">
+      <div class="panel radar-box"><div id="radar"></div></div>
+      <div class="lists">
+        <div class="panel list-card"><h4><span class="dot" style="background:var(--green)"></span>优势</h4><ul id="rp-strengths"></ul></div>
+        <div class="panel list-card"><h4><span class="dot" style="background:var(--red)"></span>不足</h4><ul id="rp-weaknesses"></ul></div>
+        <div class="panel list-card"><h4><span class="dot" style="background:var(--amber)"></span>改进建议</h4><ul id="rp-suggestions"></ul></div>
+      </div>
+    </div>
+    <div class="panel review">
+      <h3>逐题回顾</h3>
+      <div id="rp-review"></div>
+    </div>
+    <div class="report-actions">
+      <button class="ghost-btn" id="btn-again">再面一次</button>
+      <button class="ghost-btn" id="btn-change">换个岗位</button>
+    </div>
+  </section>
+
+  <!-- 历史记录页 -->
+  <section class="view hidden" id="view-history">
+    <div class="panel history-head">
+      <div>
+        <h2 class="section-title">面试记录</h2>
+        <div class="hint" id="history-summary">本机共保存 0 场面试</div>
+      </div>
+      <div class="history-actions">
+        <button class="mini-btn" id="btn-export">导出 JSON</button>
+        <button class="mini-btn" id="btn-clear-history">清空记录</button>
+        <button class="mini-btn" id="btn-back-home">返回首页</button>
+      </div>
+    </div>
+    <div id="history-list"></div>
+  </section>
+</div>
+
+<!-- 输入区 -->
+<div class="composer hidden" id="composer">
+  <div class="composer-inner">
+    <textarea id="answer-input" placeholder="输入你的回答，Enter 发送，Shift + Enter 换行"></textarea>
+    <button class="finish-btn" id="btn-finish">结束并生成报告</button>
+    <button class="send-btn" id="btn-send">发送</button>
+  </div>
+</div>
+
+<!-- 设置抽屉 -->
+<div class="mask hidden" id="mask"></div>
+<aside class="drawer hidden" id="drawer">
+  <h3>接入设置</h3>
+  <div class="hint">本站不内置任何 API Key。你的密钥只保存在本机浏览器，直接用于调用 DeepSeek 官方接口，不会上传到其他服务器。</div>
+  <div class="field">
+    <label>接入模式</label>
+    <div class="radios" id="mode-radios">
+      <div class="radio-item" data-mode="offline">
+        <div class="t">离线模式（默认）</div>
+        <div class="d">使用内置题库与规则点评，无需 Key、不联网</div>
+      </div>
+      <div class="radio-item" data-mode="direct">
+        <div class="t">使用我自己的 API Key</div>
+        <div class="d">浏览器直接调用 DeepSeek，由你的密钥计费</div>
+      </div>
+    </div>
+  </div>
+  <div class="field" id="field-key">
+    <label>你的 DeepSeek API Key</label>
+    <input type="password" id="set-key" placeholder="sk-xxxxxxxxxxxxxxxx" />
+  </div>
+  <div class="field">
+    <label>模型</label>
+    <input type="text" id="set-model" placeholder="deepseek-chat" />
+  </div>
+  <div class="drawer-actions">
+    <button class="primary-btn" id="btn-save" style="margin-top:0">保存</button>
+    <button class="ghost-btn" id="btn-test">测试连接</button>
+  </div>
+  <div class="hint" id="test-result" style="margin-top:12px"></div>
+</aside>
+
+<!-- 运行日志抽屉 -->
+<aside class="drawer hidden" id="log-drawer">
+  <h3>运行日志</h3>
+  <div class="hint">记录关键操作与报错，出现问题时先看这里定位。日志只存在本机浏览器。</div>
+  <div class="log-list" id="log-list"></div>
+  <div class="drawer-actions">
+    <button class="ghost-btn" id="btn-export-log">导出日志</button>
+    <button class="ghost-btn" id="btn-clear-log">清空日志</button>
+    <button class="primary-btn" id="btn-log-close" style="margin-top:0">关闭</button>
+  </div>
+</aside>
+
+<!-- 办事路径与实现状态抽屉 -->
+<aside class="drawer hidden" id="guide-drawer">
+  <h3>办事路径与实现状态</h3>
+  <div class="hint">从打开系统到办完一件事，每一步都写明操作与应看到的现象；离线能力中的临时假实现已逐条标明。</div>
+  <h4 class="drawer-sub">一条可跟做的办事场景</h4>
+  <div class="guide-scene" id="guide-scene"></div>
+  <ol class="guide-steps" id="guide-steps"></ol>
+  <h4 class="drawer-sub">组成部分与实现状态</h4>
+  <div class="impl-list" id="impl-list"></div>
+  <div class="drawer-actions">
+    <button class="primary-btn" id="btn-guide-close" style="margin-top:0">关闭</button>
+  </div>
+</aside>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+
+  /* ============ 常量：10 大类工种 ============ */
+  var CATEGORIES = ["技术研发", "产品设计", "数据算法", "市场运营", "销售商务", "人力行政", "财务会计", "供应链物流", "医疗教育", "蓝领服务"];
+
+  var KEYWORD_MAP = [
+    { cat: "技术研发", words: ["开发", "工程师", "程序", "前端", "后端", "全栈", "架构", "运维", "测试", "嵌入式", "安卓", "android", "ios", "鸿蒙", "java", "python", "golang", "go语言", "c++", "php", "node", "vue", "react", "小程序", "云原生", "devops", "sre", "网络安全", "渗透", "逆向", "驱动", "软件", "系统", "游戏开发", "大数据开发", "区块链"] },
+    { cat: "产品设计", words: ["产品", "设计", "ui", "ue", "ux", "交互", "视觉", "平面", "插画", "原画", "视频剪辑", "后期", "动效", "工业设计", "服装设计", "室内设计", "建筑", "用户研究", "用研"] },
+    { cat: "数据算法", words: ["算法", "数据", "机器学习", "深度学习", "ai", "人工智能", "大模型", "nlp", "自然语言", "cv", "计算机视觉", "推荐", "挖掘", "数仓", "bi", "报表", "数据分析", "数据挖掘", "统计", "运筹", "llm", "多模态"] },
+    { cat: "市场运营", words: ["运营", "市场", "营销", "品牌", "策划", "新媒体", "内容", "社群", "用户增长", "增长", "投放", "投流", "活动", "文案", "短视频", "直播", "电商", "私域", "seo", "sem", "pr", "公关", "渠道"] },
+    { cat: "销售商务", words: ["销售", "商务", "客户经理", "bd", "客户成功", "渠道经理", "大客户", "ka", "业务员", "招商", "门店", "导购", "外贸", "跟单", "售前", "顾问式销售", "电销"] },
+    { cat: "人力行政", words: ["人力", "hr", "招聘", "hrbp", "猎头", "绩效", "薪酬", "培训", "员工关系", "组织发展", "od", "行政", "前台", "文秘", "助理", "后勤", "企业文化"] },
+    { cat: "财务会计", words: ["会计", "财务", "出纳", "审计", "税务", "成本", "预算", "结算", "核算", "投行", "基金", "证券", "风控", "合规", "融资", "投资", "理财", "保险"] },
+    { cat: "供应链物流", words: ["供应链", "物流", "仓储", "仓管", "采购", "计划", "生产", "制造", "工艺", "质量", "qc", "qa", "设备管理", "配送", "运输", "关务", "报关", "船务", "骑手", "司机", "快递", "分拣"] },
+    { cat: "医疗教育", words: ["医生", "护士", "医", "药", "临床", "影像", "检验", "康复", "口腔", "兽医", "教师", "老师", "教育", "培训讲师", "助教", "教研", "课程", "幼师", "辅导员", "心理咨询"] },
+    { cat: "蓝领服务", words: ["电工", "焊工", "钳工", "技工", "普工", "操作工", "维修", "装修", "木工", "厨师", "厨工", "服务员", "保洁", "保安", "家政", "月嫂", "育儿", "美容", "美发", "健身教练", "客服", "收银", "理货", "外卖"] }
+  ];
+
+  var FALLBACK_QUESTIONS = {
+    "技术研发": ["请介绍一下你最近做过的项目，你在其中负责哪些模块，遇到过什么技术难点？", "你如何保证代码质量？讲讲你的单元测试、Code Review 与 CI 实践。", "说说你做过的一次性能优化，怎么定位瓶颈、怎么验证效果？", "如果线上服务突然出现大量超时，你的排查思路是什么？", "你如何设计一个高并发的接口？会考虑哪些点？", "平时你怎么做技术方案设计？会输出哪些文档？", "讲一个你踩过的坑，后来你怎么避免它再次发生？", "你平时怎么学习新技术？最近关注的技术方向是什么？"],
+    "产品设计": ["介绍一个你最满意的产品案例，你的角色与产出是什么？", "你怎么判断一个需求该不该做？讲讲你的需求优先级方法。", "说说一次通过数据或用户反馈推动产品改版的经历。", "当业务方和你对方案分歧很大时，你如何处理？", "描述你的设计/需求从 0 到 1 的完整流程。", "你怎么写需求文档？如何保证开发和设计理解一致？", "你会怎么设计一个新用户的首次使用流程？", "你如何衡量一个功能上线后的效果？"],
+    "数据算法": ["介绍一个你做过的算法或数据项目，目标、方法、指标结果分别是什么？", "讲讲你熟悉的一个模型原理，以及它的适用场景和局限。", "样本不均衡时你会怎么处理？有哪些手段？", "如何判断模型是过拟合还是欠拟合？怎么解决？", "说说一次模型上线后效果下降的排查经历。", "你会怎么做特征工程？举个例子。", "离线指标很好但线上没效果，你可能从哪些方面排查？", "评价一个推荐/分类效果，你会看哪些指标？"],
+    "市场运营": ["介绍一次你负责的营销活动，目标、动作与最终数据如何？", "你怎么做用户分层与精细化运营？", "如果给你一笔预算做拉新，你怎么分配和衡量 ROI？", "讲讲一次内容/活动刷屏或失败的复盘。", "你常用的数据分析指标有哪些？怎么指导运营决策？", "说说你从 0 到 1 搭建一个账号/社群的过程。", "渠道数据造假或效果不达预期时，你怎么判断和调整？", "如何提升用户的次日/7 日留存？"],
+    "销售商务": ["讲讲你签下的最难的一单，你是怎么拿下客户的？", "你怎么开发新客户？从线索到成交的流程是怎样的？", "客户说“太贵了”，你通常怎么应对？", "你如何管理自己的销售pipeline与 forecast？", "描述一次丢单的经历，原因是什么，学到了什么？", "你怎么做竞品对比，把自家产品讲出优势？", "遇到关键决策人始终见不到，你会怎么办？", "你怎么维护老客户并促成复购？"],
+    "人力行政": ["讲讲你完成过的最难的一次招聘，难点与解法是什么？", "你如何做人才画像与面试评估？怎样避免错判？", "怎么处理员工绩效不达标的情况？", "说说你做过的薪酬、绩效或组织相关项目。", "如何提高新员工的留存率？", "你怎么和业务负责人对齐招聘标准？", "员工关系出现矛盾或离职风险，你怎么介入？", "你如何推动一个跨部门的人力项目落地？"],
+    "财务会计": ["介绍你负责过的核算/报表工作，涉及哪些科目与流程？", "讲讲一次你发现并纠正的重大账务差错。", "你如何做成本控制与预算管理？", "说说你熟悉的税种与税务筹划经验。", "月底结账时间紧，你如何保证及时且准确？", "你熟悉哪些财务系统？平时怎么做数据核对？", "面对发票或凭证不合规的要求，你怎么处理？", "你怎样通过财务数据给业务提出建议？"],
+    "供应链物流": ["讲讲你做过的降本或效率提升项目，数据是多少？", "如何控制库存周转与缺货风险的平衡？", "供应商交期频繁延迟，你怎么处理？", "说说你做过的质量异常处理流程。", "你如何进行产能规划与排产？", "你怎么做供应商的开发、考核与淘汰？", "旺季爆量时你如何协调仓储与人手？", "遇到突发缺料或物流中断，你的应急预案是什么？"],
+    "医疗教育": ["请介绍一下你的专业背景与执业/教学经历。", "讲讲一次印象深刻的病例/学生案例，你是怎么处理的？", "遇到紧急情况（病情突变/课堂突发）你如何应对？", "你如何与患者/家长沟通坏消息或不同意见？", "说说你做过的健康宣教/课程设计案例。", "你怎么做知情同意或家校沟通的记录与留痕？", "遇到医患纠纷/家长投诉，你的处理原则是什么？", "你如何持续更新自己的专业知识和教学方法？"],
+    "蓝领服务": ["介绍一下你的工作经历和擅长的技能。", "讲讲你处理过的一次设备故障或突发状况。", "你如何保证作业安全与操作规范？", "遇到客户投诉你一般怎么处理？", "描述一次你提高效率或节约成本的做法。", "接到临时加班或岗位调整通知，你会怎么做？", "和同事配合出现分歧时，你怎么解决？", "你对排班、加班和体力强度怎么看？"]
+  };
+
+  var TOTAL = 6;
+
+  /* ============ 设置（默认离线模式；AI 能力只使用使用者自己的 Key） ============ */
+  var MODES = ["offline", "direct"];
+  var DEFAULT_SETTINGS = { mode: "offline", apiKey: "", model: "deepseek-chat" };
+  var settingsNotice = null;
+  var settings = loadSettings();
+
+  function loadSettings() {
+    try {
+      var raw = localStorage.getItem("ai_interviewer_settings");
+      if (raw) {
+        var o = JSON.parse(raw);
+        return {
+          mode: MODES.indexOf(o.mode) >= 0 ? o.mode : "offline",
+          apiKey: o.apiKey || "",
+          model: o.model || "deepseek-chat"
+        };
+      }
+    } catch (e) {
+      settingsNotice = { level: "warn", msg: "设置读取失败，已恢复默认离线设置", detail: e.message };
+    }
+    return Object.assign({}, DEFAULT_SETTINGS);
+  }
+  function saveSettings() {
+    try { localStorage.setItem("ai_interviewer_settings", JSON.stringify(settings)); return true; }
+    catch (e) { return false; }
+  }
+
+  /* ============ 本地存储：面试记录 + 运行日志（数据能保存，不只活在聊天里） ============ */
+  var HISTORY_KEY = "ai_interviewer_history_v1";
+  var LOG_KEY = "ai_interviewer_logs_v1";
+  var HISTORY_LIMIT = 20;
+  var LOG_LIMIT = 200;
+
+  function lsGet(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      var v = JSON.parse(raw);
+      return v == null ? fallback : v;
+    } catch (e) { return fallback; }
+  }
+  function lsSet(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+    catch (e) { return false; }
+  }
+
+  var logs = lsGet(LOG_KEY, []);
+  function nowISO() { return new Date().toISOString(); }
+  function fmtTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso || "");
+    var p = function (n) { return (n < 10 ? "0" : "") + n; };
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds());
+  }
+  // 关键操作与报错都落日志，出错时用它定位
+  function logEvent(level, msg, detail) {
+    var item = { t: nowISO(), level: level, msg: msg };
+    if (detail) item.detail = String(detail).slice(0, 400);
+    logs.push(item);
+    if (logs.length > LOG_LIMIT) logs = logs.slice(logs.length - LOG_LIMIT);
+    lsSet(LOG_KEY, logs);
+    renderLogs();
+    if (level === "error") {
+      var alert = $("#log-alert");
+      if (alert) alert.classList.remove("hidden");
+    }
+  }
+
+  var history = lsGet(HISTORY_KEY, []);
+  var BACKUP_KEY = "ai_interviewer_last_deleted_v1";
+
+  /* ============ 核心接口：保存 / 查询一场面试记录（约定见 docs/api.md，字段表见 CONTRACT.md） ============ */
+  function okResult(data, message) { return { ok: true, code: "OK", data: data, message: message || "成功" }; }
+  function failResult(code, message) { return { ok: false, code: code, data: null, message: message }; }
+
+  // 只校验主路径真正用到的字段，规则与 CONTRACT.md 的字段表一一对应
+  function validateRecord(record) {
+    if (!record || typeof record !== "object" || Array.isArray(record)) {
+      return failResult("INVALID_FIELD", "记录必须是一个对象，记录未保存。");
+    }
+    var required = ["id", "at", "jobTitle", "category", "source", "failed", "score", "questions", "records", "report"];
+    for (var i = 0; i < required.length; i++) {
+      var k = required[i];
+      if (record[k] === undefined || record[k] === null || record[k] === "") {
+        return failResult("MISSING_FIELD", "缺少必填字段：" + k + "，记录未保存，请补全后重试。");
+      }
+    }
+    if (typeof record.id !== "string" || !/^iv-[a-z0-9-]+$/.test(record.id)) {
+      return failResult("INVALID_FIELD", "记录编号格式不合法，应为 iv- 开头的字符串。");
+    }
+    for (var j = 0; j < history.length; j++) {
+      if (history[j].id === record.id) {
+        return failResult("DUPLICATE_ID", "记录编号已存在：" + record.id + "，请勿重复保存同一场面试。");
+      }
+    }
+    if (typeof record.jobTitle !== "string" || record.jobTitle.length > 40) {
+      return failResult("OUT_OF_RANGE", "岗位名称必须是 1–40 字的文本，记录未保存。");
+    }
+    if (CATEGORIES.indexOf(record.category) < 0) {
+      return failResult("INVALID_ENUM", "岗位大类不在 10 个可选大类内，请重新归类后再保存。");
+    }
+    if (record.source !== "offline" && record.source !== "ai") {
+      return failResult("INVALID_ENUM", "来源只能取 offline 或 ai，记录未保存。");
+    }
+    if (typeof record.score !== "number" || isNaN(record.score) || record.score < 0 || record.score > 100) {
+      return failResult("OUT_OF_RANGE", "综合评分必须是 0–100 的数，当前值不合法，记录未保存。");
+    }
+    if (typeof record.questions !== "number" || record.questions < 1 || record.questions > TOTAL) {
+      return failResult("OUT_OF_RANGE", "题数必须是 1–" + TOTAL + " 之间的数，记录未保存。");
+    }
+    if (!Array.isArray(record.records) || record.records.length !== record.questions) {
+      return failResult("INVALID_FIELD", "逐题记录条数与题数不一致，记录未保存。");
+    }
+    if (typeof record.at !== "string" || isNaN(new Date(record.at).getTime())) {
+      return failResult("INVALID_FIELD", "保存时间不是合法的时间字符串，记录未保存。");
+    }
+    return okResult(null, "字段校验通过");
+  }
+
+  // 主路径上最关键的一步：面试结束 → 写进本机记录 → 之后能按 id 查到
+  function saveInterviewRecord(record) {
+    var v = validateRecord(record);
+    if (!v.ok) {
+      logEvent("error", "记录保存被拒绝", v.code + " · " + v.message);
+      toast(v.message, true);
+      return v;
+    }
+    history.unshift(record);
+    if (history.length > HISTORY_LIMIT) history = history.slice(0, HISTORY_LIMIT);
+    if (!lsSet(HISTORY_KEY, history)) {
+      history.shift();
+      var w = failResult("WRITE_FAILED", "本机存储写入失败，记录未保存。请清理浏览器存储后重试。");
+      logEvent("error", "记录写入失败", w.message);
+      toast(w.message, true);
+      return w;
+    }
+    renderHistoryBadge();
+    return okResult({ id: record.id, at: record.at, count: history.length }, "已保存到本机记录");
+  }
+
+  function getInterviewRecord(id) {
+    for (var i = 0; i < history.length; i++) {
+      if (history[i].id === id) return okResult(history[i], "已找到记录");
+    }
+    return failResult("NOT_FOUND", "记录不存在：" + id + "，可能已被删除。");
+  }
+
+  function renderHistoryBadge() {
+    var el = $("#history-count");
+    if (el) el.textContent = String(history.length);
+  }
+
+  /* ============ 工具 ============ */
+  function toast(msg, isErr) {
+    var wrap = $("#toast-wrap");
+    var el = document.createElement("div");
+    el.className = "toast" + (isErr ? " err" : "");
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(function () { el.style.opacity = "0"; el.style.transition = "opacity .3s"; }, 2600);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3000);
+  }
+  function esc(s) { return String(s == null ? "" : s); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  function OfflineError(msg) { this.name = "OfflineError"; this.message = msg || "未配置可用的模型接入"; }
+  OfflineError.prototype = Object.create(Error.prototype);
+
+  /* ============ AI 适配层（唯一出口：DeepSeek 官方接口 + 使用者自己的 Key） ============ */
+  var API_URL = "https://api.deepseek.com/v1/chat/completions";
+
+  function headers() {
+    return { "Content-Type": "application/json", "Authorization": "Bearer " + settings.apiKey.trim() };
+  }
+  // 离线优先：离线模式、或未填自己的 Key 时，一律走本地兜底逻辑
+  function guard() {
+    if (settings.mode === "offline") throw new OfflineError("离线模式");
+    if (!settings.apiKey.trim()) throw new OfflineError("未填写 API Key");
+  }
+  function isOnline() {
+    return settings.mode === "direct" && !!settings.apiKey.trim();
+  }
+
+  function requestOnce(messages, opts) {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 90000);
+    var body = {
+      model: settings.model || "deepseek-chat",
+      messages: messages,
+      temperature: opts.temperature == null ? 0.7 : opts.temperature,
+      max_tokens: opts.maxTokens || 800,
+      stream: !!opts.stream
+    };
+    return fetch(API_URL, { method: "POST", headers: headers(), body: JSON.stringify(body), signal: ctrl.signal })
+      .then(function (res) {
+        clearTimeout(timer);
+        if (!res.ok) {
+          return res.text().then(function (t) {
+            if (res.status === 401 || res.status === 403) throw new Error("API Key 无效或无权限（" + res.status + "）");
+            if (res.status === 429) throw new Error("请求过于频繁或余额不足（429）");
+            throw new Error("接口返回 " + res.status + "：" + t.slice(0, 160));
+          });
+        }
+        return res;
+      })
+      .catch(function (e) {
+        clearTimeout(timer);
+        if (e.name === "AbortError") throw new Error("请求超时，请重试");
+        throw e;
+      });
+  }
+
+  // async：保证未填 Key 时抛出的 OfflineError 走 Promise 拒绝分支，由上层回退到离线逻辑
+  async function callRaw(messages, opts) {
+    guard();
+    return requestOnce(messages, opts);
+  }
+
+  function callStream(messages, onDelta, maxTokens) {
+    return callRaw(messages, { stream: true, maxTokens: maxTokens || 400 }).then(function (res) {
+      var reader = res.body.getReader();
+      var dec = new TextDecoder("utf-8");
+      var buf = "";
+      var full = "";
+      function pump() {
+        return reader.read().then(function (r) {
+          if (r.done) return full;
+          buf += dec.decode(r.value, { stream: true });
+          var parts = buf.split("\n\n");
+          buf = parts.pop();
+          for (var i = 0; i < parts.length; i++) {
+            var line = parts[i].split("\n").filter(function (l) { return l.indexOf("data:") === 0; })[0];
+            if (!line) continue;
+            var data = line.slice(5).trim();
+            if (data === "[DONE]") return full;
+            try {
+              var j = JSON.parse(data);
+              var d = j.choices && j.choices[0] && j.choices[0].delta && j.choices[0].delta.content;
+              if (d) { full += d; onDelta(d); }
+            } catch (e) { /* 忽略半包 */ }
+          }
+          return pump();
+        });
+      }
+      return pump();
+    });
+  }
+
+  function callText(messages, temperature, maxTokens) {
+    return callRaw(messages, { stream: false, temperature: temperature, maxTokens: maxTokens }).then(function (res) {
+      return res.json();
+    }).then(function (j) {
+      var c = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      return c || "";
+    });
+  }
+
+  function extractJSON(text) {
+    var s = String(text || "").replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+    var start = s.indexOf("{");
+    if (start < 0) return null;
+    var depth = 0, end = -1, inStr = false, prev = "";
+    for (var i = start; i < s.length; i++) {
+      var ch = s[i];
+      if (inStr) {
+        if (ch === '"' && prev !== "\\") inStr = false;
+      } else if (ch === '"') {
+        inStr = true;
+      } else if (ch === "{") {
+        depth++;
+      } else if (ch === "}") {
+        depth--;
+        if (depth === 0) { end = i; break; }
+      }
+      prev = ch;
+    }
+    if (end < 0) return null;
+    try { return JSON.parse(s.slice(start, end + 1)); } catch (e) { return null; }
+  }
+
+  // JSON 请求：解析 → 校验 → 重试一次 → 仍失败抛错
+  function callJSON(messages, validator, temperature, maxTokens) {
+    var strict = "\n请只输出一个 JSON 对象，不要输出任何解释文字、不要使用代码块。";
+    return callText(messages.concat([{ role: "user", content: strict }]), temperature == null ? 0.3 : temperature, maxTokens || 800)
+      .then(function (t) {
+        var o = extractJSON(t);
+        if (o && validator(o)) return o;
+        return callText(messages.concat([{ role: "user", content: "上一次输出不符合要求。请严格只输出 JSON 对象本身，字段名与类型必须完全一致，不要任何多余内容。" }]), 0, maxTokens || 800)
+          .then(function (t2) {
+            var o2 = extractJSON(t2);
+            if (o2 && validator(o2)) return o2;
+            throw new Error("模型返回格式无法解析");
+          });
+      });
+  }
+
+  // 带离线兜底的 JSON 请求
+  function callJSONSafe(messages, validator, fallbackFn, maxTokens) {
+    return callJSON(messages, validator, 0.3, maxTokens).catch(function (e) {
+      if (e instanceof OfflineError) return fallbackFn();
+      throw e;
+    });
+  }
+
+  // 带离线兜底的流式请求（离线时用打字机效果）
+  function streamSafe(messages, onDelta, fallbackTextFn, maxTokens) {
+    return callStream(messages, onDelta, maxTokens).catch(function (e) {
+      if (!(e instanceof OfflineError)) throw e;
+      var t = fallbackTextFn();
+      var i = 0;
+      return new Promise(function (resolve) {
+        var id = setInterval(function () {
+          var piece = t.slice(i, i + 4);
+          i += 4;
+          if (piece) onDelta(piece);
+          if (i >= t.length) { clearInterval(id); resolve(t); }
+        }, 18);
+      });
+    });
+  }
+
+  /* ============ 岗位分类 ============ */
+  function keywordClassify(text) {
+    var s = String(text || "").toLowerCase();
+    if (!s.trim()) return null;
+    var best = null, bestScore = 0;
+    for (var i = 0; i < KEYWORD_MAP.length; i++) {
+      var item = KEYWORD_MAP[i], score = 0;
+      for (var j = 0; j < item.words.length; j++) {
+        if (s.indexOf(item.words[j]) >= 0) score += item.words[j].length >= 3 ? 2 : 1;
+      }
+      if (score > bestScore) { bestScore = score; best = item.cat; }
+    }
+    return best ? { category: best, normalized: String(text).trim(), reason: "" } : null;
+  }
+
+  function classifyJob(text) {
+    var fallback = keywordClassify(text) || { category: "技术研发", normalized: String(text).trim(), reason: "离线关键词表未收录，已默认归类，可手动纠正" };
+    var messages = [
+      { role: "system", content: "你是一个岗位分类引擎。用户会给出一个岗位名称，你必须把它归类到以下 10 个大类之一：\n" + CATEGORIES.join("、") + "\n并给出一个规范化的岗位名称。返回 JSON：{\"category\":\"大类\",\"normalized\":\"规范岗位名\",\"reason\":\"15字以内归类理由\"}" },
+      { role: "user", content: "岗位：" + text }
+    ];
+    return callJSONSafe(messages, function (o) {
+      return o && typeof o.category === "string" && CATEGORIES.indexOf(o.category) >= 0 && typeof o.normalized === "string";
+    }, function () { return fallback; }, 300).then(function (o) {
+      if (CATEGORIES.indexOf(o.category) < 0) o.category = fallback.category;
+      if (!o.normalized) o.normalized = fallback.normalized;
+      return o;
+    }).catch(function () { return fallback; });
+  }
+
+  /* ============ 状态 ============ */
+  var state = {
+    category: "", jobTitle: "", questionIndex: 0,
+    phase: "question", // question | followup | done
+    current: null,     // { q, answers: [] }
+    pool: [],          // 离线题库池（本场随机）
+    records: [],       // { q, answers, eval }
+    history: [],       // 上下文
+    report: null,
+    busy: false,
+    startedAt: null,   // 本场开始时间
+    hadError: false,   // 本场是否出现过失败
+    lastRecordId: null,
+    viewingHistory: false
+  };
+
+  var lastClassify = null;
+
+  /* ============ UI：岗位页 ============ */
+  function buildChips() {
+    var box = $("#chips");
+    box.innerHTML = "";
+    CATEGORIES.forEach(function (c) {
+      var b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = c;
+      b.onclick = function () {
+        $("#job-input").value = c;
+        Array.prototype.forEach.call(box.children, function (x) { x.classList.remove("active"); });
+        b.classList.add("active");
+        $("#classify-bar").classList.add("hidden");
+        $("#btn-start").textContent = "开始面试";
+        lastClassify = null;
+      };
+      box.appendChild(b);
+    });
+  }
+
+  function buildSelect() {
+    var sel = $("#classify-select");
+    sel.innerHTML = "";
+    CATEGORIES.forEach(function (c) {
+      var op = document.createElement("option");
+      op.value = c; op.textContent = c;
+      sel.appendChild(op);
+    });
+  }
+
+  function onStartClick() {
+    var input = $("#job-input").value.trim();
+    if (!input) { toast("请先输入或选择一个岗位", true); $("#job-input").focus(); return; }
+    if (lastClassify) { startInterview(lastClassify); return; }
+    setBusy(true, "识别中…");
+    classifyJob(input).then(function (res) {
+      setBusy(false);
+      lastClassify = res;
+      showClassify(res);
+    }).catch(function (e) {
+      setBusy(false);
+      logEvent("error", "岗位分类失败，已改用离线关键词归类", e.message);
+      toast("分类失败，已改用离线归类：" + e.message, true);
+      var fb = keywordClassify(input) || { category: "技术研发", normalized: input, reason: "离线关键词表未收录，已默认归类，可手动纠正" };
+      lastClassify = fb; showClassify(fb);
+    });
+  }
+
+  function showClassify(res) {
+    var bar = $("#classify-bar");
+    var txt = $("#classify-text");
+    txt.innerHTML = "";
+    var strong = document.createElement("b");
+    strong.textContent = res.category + " · " + res.normalized;
+    txt.appendChild(strong);
+    if (res.reason) {
+      var r = document.createElement("div");
+      r.className = "reason";
+      r.textContent = "归类理由：" + res.reason;
+      txt.appendChild(r);
+    } else {
+      var r2 = document.createElement("div");
+      r2.className = "reason";
+      r2.textContent = isOnline() ? "可直接开始，或手动纠正大类" : "离线归类：未接入 AI，可在面试页填入 API Key 获得更精准的归类";
+      txt.appendChild(r2);
+    }
+    $("#classify-select").value = res.category;
+    bar.classList.remove("hidden");
+    $("#btn-start").textContent = "确认，开始面试";
+  }
+
+  $("#classify-select").onchange = function () {
+    if (lastClassify) lastClassify.category = this.value;
+  };
+
+  function setBusy(busy, label) {
+    state.busy = busy;
+    var btn = $("#btn-start");
+    btn.disabled = busy;
+    btn.textContent = busy ? (label || "处理中…") : (lastClassify ? "确认，开始面试" : "开始面试");
+  }
+
+  /* ============ 面试流程 ============ */
+  // 离线题库：随机打乱后按序取用，保证同一场面试不重复，且「再面一次」题目不同
+  function buildPool(category) {
+    var list = (FALLBACK_QUESTIONS[category] || FALLBACK_QUESTIONS["技术研发"]).slice();
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    var pool = list.slice(0, TOTAL);
+    while (pool.length < TOTAL) pool = pool.concat(list);
+    return pool.slice(0, TOTAL);
+  }
+
+  function offlineQuestion(n) {
+    var pool = state.pool && state.pool.length ? state.pool : buildPool(state.category);
+    state.pool = pool;
+    return pool[Math.min(n - 1, pool.length - 1)] || "请简单介绍一下你自己。";
+  }
+
+  function systemPrompt() {
+    return "你是一位资深的" + state.jobTitle + "（所属大类：" + state.category + "）面试官，正在进行一次真实的社招/校招模拟面试。\n" +
+      "规则：\n1. 一次只问一个问题，语言口语化、像真人面试官。\n2. 问题要贴合该岗位真实考察点，由浅入深。\n3. 不要复述我的规则，不要输出多余说明。\n4. 全程使用中文。";
+  }
+
+  function startInterview(res) {
+    state.category = res.category;
+    state.jobTitle = res.normalized || res.category;
+    state.questionIndex = 0;
+    state.records = [];
+    state.history = [];
+    state.current = null;
+    state.report = null;
+    state.pool = buildPool(state.category);
+    state.startedAt = nowISO();
+    state.hadError = false;
+    state.viewingHistory = false;
+    state.lastRecordId = null;
+
+    $("#iv-job").textContent = state.jobTitle;
+    $("#iv-cat").textContent = state.category;
+    $("#msgs").innerHTML = "";
+    $("#answer-input").value = "";
+    $("#iv-progress-fill").style.width = "0%";
+    switchView("interview");
+    updateProgress();
+    logEvent("info", "开始面试", state.jobTitle + "（" + state.category + "）· 来源：" + (isOnline() ? "大模型" : "离线规则"));
+    askQuestion();
+  }
+
+  function switchView(name) {
+    ["setup", "interview", "report", "history"].forEach(function (v) {
+      $("#view-" + v).classList.toggle("hidden", v !== name);
+    });
+    $("#composer").classList.toggle("hidden", name !== "interview");
+    if (name !== "history") state.viewingHistory = false;
+  }
+
+  function updateProgress() {
+    var n = Math.min(state.questionIndex + 1, TOTAL);
+    $("#iv-progress-text").textContent = "第 " + n + " / " + TOTAL + " 题" + (state.phase === "followup" ? " · 追问中" : "");
+    $("#iv-progress-fill").style.width = Math.round((state.questionIndex / TOTAL) * 100) + "%";
+  }
+
+  function addBubble(who, text) {
+    var d = document.createElement("div");
+    d.className = "bubble " + who;
+    d.textContent = text || "";
+    $("#msgs").appendChild(d);
+    scrollBottom();
+    return d;
+  }
+
+  function addThinking() {
+    var d = document.createElement("div");
+    d.className = "bubble ai";
+    d.innerHTML = '<span class="thinking"><i></i><i></i><i></i></span>';
+    $("#msgs").appendChild(d);
+    scrollBottom();
+    return d;
+  }
+
+  function scrollBottom() {
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  }
+
+  function setInputEnabled(on) {
+    $("#answer-input").disabled = !on;
+    $("#btn-send").disabled = !on;
+  }
+
+  function askQuestion() {
+    state.phase = "question";
+    updateProgress();
+    var think = addThinking();
+    setInputEnabled(false);
+    var n = state.questionIndex + 1;
+    var messages = [{ role: "system", content: systemPrompt() }]
+      .concat(state.history.slice(-8))
+      .concat([{ role: "user", content: "请提出第 " + n + " 题（共 " + TOTAL + " 题）。只输出题目正文，不要编号、不要加\"题目：\"前缀、不要解释。" }]);
+
+    var bubble = null;
+    var usedOfflineBank = false;
+    streamSafe(messages, function (delta) {
+      if (!bubble) {
+        if (think.parentNode) think.parentNode.removeChild(think);
+        bubble = addBubble("ai", "");
+      }
+      bubble.textContent += delta;
+      scrollBottom();
+    }, function () {
+      usedOfflineBank = true;
+      return offlineQuestion(n);
+    }, 300).then(function (full) {
+      if (!bubble) {
+        if (think.parentNode) think.parentNode.removeChild(think);
+        bubble = addBubble("ai", full);
+      }
+      var q = (full || "").trim() || "请简单介绍一下你自己。";
+      if (usedOfflineBank) {
+        bubble.textContent = "";
+        var qEl = document.createElement("div");
+        qEl.textContent = q;
+        var noteEl = document.createElement("div");
+        noteEl.className = "eval-sub";
+        noteEl.textContent = "临时假实现：离线题库（内置题目随机抽取，非模型生成）";
+        bubble.appendChild(qEl);
+        bubble.appendChild(noteEl);
+      } else {
+        bubble.textContent = q;
+      }
+      state.current = { q: q, answers: [] };
+      state.history.push({ role: "assistant", content: q });
+      setInputEnabled(true);
+      $("#answer-input").focus();
+    }).catch(function (e) {
+      if (think.parentNode) think.parentNode.removeChild(think);
+      state.hadError = true;
+      logEvent("error", "第 " + n + " 题出题失败", e.message);
+      addErrorCard("出题失败", "原因：" + e.message + "\n可点重试重新出题，或直接改用离线题库。", "重试出题", askQuestion);
+      var fallbackQ = offlineQuestion(n);
+      state.current = { q: fallbackQ, answers: [] };
+      state.history.push({ role: "assistant", content: fallbackQ });
+      var card = addBubble("ai", "");
+      var qEl = document.createElement("div");
+      qEl.textContent = fallbackQ;
+      var note = document.createElement("div");
+      note.className = "eval-sub";
+      note.textContent = "临时假实现：离线题库兜底";
+      card.appendChild(qEl);
+      card.appendChild(note);
+      setInputEnabled(true);
+    });
+  }
+
+  function submitAnswer() {
+    if (state.busy) return;
+    var text = $("#answer-input").value.trim();
+    if (!text) { toast("请输入你的回答", true); return; }
+    $("#answer-input").value = "";
+    addBubble("me", text);
+    state.history.push({ role: "user", content: text });
+    if (!state.current) state.current = { q: "", answers: [] };
+    state.current.answers.push(text);
+    setInputEnabled(false);
+    evaluateCurrent(state.phase === "followup");
+  }
+
+  function evaluateCurrent(isFinal) {
+    state.busy = true;
+    var rec = state.current;
+    var answerText = rec.answers.join("\n\n【补充回答】");
+    var messages = [
+      { role: "system", content: "你是严格的面试评分官。请根据题目与候选人回答打分，并给出可执行的反馈。返回 JSON：{\"score\":0-10的整数,\"strengths\":[\"答到的要点\"],\"gaps\":[\"遗漏或不足\"],\"referencePoints\":[\"参考答案要点\"],\"followUp\":\"\"}" },
+      { role: "user", content: "岗位：" + state.jobTitle + "（" + state.category + "）\n题目：" + rec.q + "\n候选人回答：" + answerText + "\n" + (isFinal ? "这是最终回答，followUp 请留空。" : "如果需要针对回答中的薄弱点追问，请在 followUp 中写一句简短追问；若无需追问则留空。") }
+    ];
+
+    var usedLocal = false;
+    callJSONSafe(messages, function (o) {
+      return o && typeof o.score === "number" && Array.isArray(o.strengths) && Array.isArray(o.gaps) && Array.isArray(o.referencePoints);
+    }, function () { usedLocal = true; return localEval(rec.q, answerText); }, 700).then(function (ev) {
+      state.busy = false;
+      renderEval(ev, isFinal, usedLocal);
+      var followUp = isFinal ? "" : String(ev.followUp || "").trim();
+      if (followUp && followUp !== "无") {
+        state.phase = "followup";
+        updateProgress();
+        addBubble("ai", followUp);
+        setInputEnabled(true);
+        $("#answer-input").focus();
+        return;
+      }
+      state.records.push({ q: rec.q, answers: rec.answers.slice(), eval: ev });
+      state.questionIndex++;
+      updateProgress();
+      if (state.questionIndex >= TOTAL) {
+        finish();
+      } else {
+        askQuestion();
+      }
+    }).catch(function (e) {
+      state.busy = false;
+      state.hadError = true;
+      logEvent("error", "第 " + (state.questionIndex + 1) + " 题点评失败", e.message);
+      addErrorCard("点评失败", "原因：" + e.message + "\n明确结果：本题改用离线规则评分，面试继续进行（详见运行日志）。", null);
+      var ev = localEval(rec.q, answerText);
+      ev.followUp = "";
+      renderEval(ev, isFinal, true);
+      state.records.push({ q: rec.q, answers: rec.answers.slice(), eval: ev });
+      state.questionIndex++;
+      updateProgress();
+      if (state.questionIndex >= TOTAL) {
+        finish();
+      } else {
+        askQuestion();
+      }
+    });
+  }
+
+  function localEval(question, answer) {
+    var len = answer.replace(/\s/g, "").length;
+    var score = 5;
+    if (len > 300) score += 2; else if (len > 150) score += 1; else if (len < 40) score -= 2;
+    var keys = ["因为", "例如", "比如", "结果", "数据", "第一", "第二", "首先", "然后", "挑战", "优化", "负责", "方案", "指标", "复盘"];
+    var hit = keys.filter(function (k) { return answer.indexOf(k) >= 0; });
+    score += Math.min(2, hit.length * 0.4);
+    score = Math.max(1, Math.min(10, Math.round(score)));
+    return {
+      score: score,
+      strengths: ["回答长度约 " + len + " 字" + (hit.length ? "，使用了" + hit.slice(0, 3).join("、") + "等结构化表达" : "")],
+      gaps: [len < 150 ? "描述偏简略，建议补充具体场景与个人动作" : "建议补充量化结果与数据佐证"],
+      referencePoints: ["（规则评测）结合真实项目说明背景、你的动作、最终结果，并给出量化数据"],
+      followUp: ""
+    };
+  }
+
+  function renderEval(ev, isFinal, usedLocal) {
+    var card = document.createElement("div");
+    card.className = "eval-card";
+
+    var head = document.createElement("div");
+    head.className = "eval-head";
+    var badge = document.createElement("div");
+    badge.className = "score-badge" + (ev.score >= 8 ? " good" : (ev.score <= 4 ? " bad" : ""));
+    badge.textContent = ev.score;
+    head.appendChild(badge);
+    var meta = document.createElement("div");
+    var t = document.createElement("div");
+    t.className = "eval-title";
+    t.textContent = "本题点评";
+    var s = document.createElement("div");
+    s.className = "eval-sub";
+    s.textContent = isFinal ? "综合本题全部回答" : "即时反馈 · 满分 10 分";
+    meta.appendChild(t); meta.appendChild(s);
+    head.appendChild(meta);
+    card.appendChild(head);
+
+    var rows = [
+      ["答到", ev.strengths],
+      ["遗漏", ev.gaps],
+      ["参考要点", ev.referencePoints]
+    ];
+    var wrap = document.createElement("div");
+    wrap.className = "eval-rows";
+    rows.forEach(function (r) {
+      if (!r[1] || !r[1].length) return;
+      var row = document.createElement("div");
+      row.className = "eval-row";
+      var k = document.createElement("span");
+      k.className = "k";
+      k.textContent = r[0];
+      var ul = document.createElement("ul");
+      r[1].forEach(function (x) {
+        var li = document.createElement("li");
+        li.textContent = esc(x);
+        ul.appendChild(li);
+      });
+      row.appendChild(k); row.appendChild(ul);
+      wrap.appendChild(row);
+    });
+    card.appendChild(wrap);
+
+    if (usedLocal) {
+      var tip = document.createElement("div");
+      tip.className = "eval-sub";
+      tip.style.marginTop = "8px";
+      tip.textContent = isOnline()
+        ? "临时假实现：规则评分（AI 未返回可用结果，本条按长度与结构化词估算）"
+        : "临时假实现：规则评分（按回答长度与结构化词估算，非模型点评）";
+      card.appendChild(tip);
+    }
+
+    $("#msgs").appendChild(card);
+    scrollBottom();
+  }
+
+  /* ============ 结果卡片：成功与失败都要有明确结果 ============ */
+  function addErrorCard(title, detail, retryLabel, retryFn) {
+    var card = document.createElement("div");
+    card.className = "err-card";
+    var t = document.createElement("div");
+    t.className = "et";
+    t.textContent = "✕ " + title;
+    var d = document.createElement("div");
+    d.className = "ed";
+    d.textContent = detail;
+    card.appendChild(t);
+    card.appendChild(d);
+    var actions = document.createElement("div");
+    actions.className = "ea";
+    if (retryFn) {
+      var btn = document.createElement("button");
+      btn.className = "mini-btn solid";
+      btn.textContent = retryLabel || "重试";
+      btn.onclick = function () {
+        card.classList.add("hidden");
+        retryFn();
+      };
+      actions.appendChild(btn);
+    }
+    var goLog = document.createElement("button");
+    goLog.className = "mini-btn";
+    goLog.textContent = "查看日志";
+    goLog.onclick = openLogDrawer;
+    actions.appendChild(goLog);
+    card.appendChild(actions);
+    $("#msgs").appendChild(card);
+    scrollBottom();
+    return card;
+  }
+
+  function addOkCard(text) {
+    var card = document.createElement("div");
+    card.className = "ok-card";
+    card.textContent = "✓ " + text;
+    $("#msgs").appendChild(card);
+    scrollBottom();
+    return card;
+  }
+
+  /* ============ 运行日志面板 ============ */
+  function renderLogs() {
+    var box = $("#log-list");
+    if (!box) return;
+    box.innerHTML = "";
+    if (!logs.length) {
+      var e = document.createElement("div");
+      e.className = "empty-box";
+      e.textContent = "暂无日志";
+      box.appendChild(e);
+      return;
+    }
+    logs.slice().reverse().forEach(function (item) {
+      var row = document.createElement("div");
+      row.className = "log-item" + (item.level === "error" ? " error" : item.level === "warn" ? " warn" : "");
+      var t = document.createElement("span");
+      t.className = "lt";
+      t.textContent = fmtTime(item.t);
+      row.appendChild(t);
+      row.appendChild(document.createTextNode("[" + item.level + "] " + item.msg + (item.detail ? " — " + item.detail : "")));
+      box.appendChild(row);
+    });
+  }
+  function openLogDrawer() {
+    $("#log-alert").classList.add("hidden");
+    renderLogs();
+    $("#mask").classList.remove("hidden");
+    $("#log-drawer").classList.remove("hidden");
+  }
+  function closeLogDrawer() { $("#log-drawer").classList.add("hidden"); }
+
+  /* ============ 历史记录 ============ */
+  function sourceLabel(source, failed) {
+    if (failed) return { cls: "fail", text: "含失败项" };
+    return source === "ai" ? { cls: "ai", text: "大模型评测" } : { cls: "offline", text: "离线规则评测" };
+  }
+
+  function renderHistory() {
+    var list = $("#history-list");
+    if (!list) return;
+    list.innerHTML = "";
+    $("#history-summary").textContent = "本机共保存 " + history.length + " 场面试（最多保留 " + HISTORY_LIMIT + " 场）";
+    renderHistoryBadge();
+
+    if (!history.length) {
+      var e = document.createElement("div");
+      e.className = "panel empty-box";
+      e.textContent = "还没有记录。完成一场面试后会自动保存到这里。";
+      list.appendChild(e);
+      return;
+    }
+
+    history.forEach(function (item) {
+      var row = document.createElement("div");
+      row.className = "hist-item";
+
+      var score = document.createElement("div");
+      score.className = "hist-score";
+      score.textContent = item.score == null ? "--" : item.score;
+      row.appendChild(score);
+
+      var main = document.createElement("div");
+      main.className = "hist-main";
+      var title = document.createElement("div");
+      title.className = "hist-title";
+      title.textContent = item.jobTitle;
+      var tag = document.createElement("span");
+      var lb = sourceLabel(item.source, item.failed);
+      tag.className = "source-tag " + lb.cls;
+      tag.textContent = lb.text;
+      title.appendChild(tag);
+      main.appendChild(title);
+
+      var meta = document.createElement("div");
+      meta.className = "hist-meta";
+      meta.textContent = item.category + " · " + item.questions + " 题 · " + fmtTime(item.at);
+      main.appendChild(meta);
+      row.appendChild(main);
+
+      var btns = document.createElement("div");
+      btns.className = "hist-btns";
+      var view = document.createElement("button");
+      view.className = "mini-btn solid";
+      view.textContent = "查看";
+      view.onclick = function () { viewHistoryItem(item.id); };
+      var del = document.createElement("button");
+      del.className = "mini-btn";
+      del.textContent = "删除";
+      del.onclick = function () { deleteHistoryItem(item.id); };
+      btns.appendChild(view);
+      btns.appendChild(del);
+      row.appendChild(btns);
+
+      list.appendChild(row);
+    });
+  }
+
+  function showHistoryView() {
+    renderHistory();
+    switchView("history");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function viewHistoryItem(id) {
+    var found = getInterviewRecord(id);
+    if (!found.ok) { toast(found.message, true); return; }
+    var item = found.data;
+    state.jobTitle = item.jobTitle;
+    state.category = item.category;
+    state.records = item.records.map(function (r) { return { q: r.q, answers: r.answers || [], eval: r.eval || {} }; });
+    state.report = item.report;
+    state.viewingHistory = true;
+    renderReport(item.report, item);
+    logEvent("info", "查看历史记录", item.jobTitle + " · " + fmtTime(item.at));
+  }
+
+  function deleteHistoryItem(id) {
+    var found = getInterviewRecord(id);
+    if (!found.ok) { toast(found.message, true); return; }
+    if (!window.confirm("确定删除这条面试记录吗？删除前会先在本机留一份备份。")) return;
+    lsSet(BACKUP_KEY, { at: nowISO(), record: found.data });
+    history = history.filter(function (x) { return x.id !== id; });
+    lsSet(HISTORY_KEY, history);
+    logEvent("warn", "删除了一条面试记录", id + "（删除前已留备份）");
+    renderHistory();
+    toast("已删除该记录，删除前已在本机留一份备份");
+  }
+
+  function downloadFile(name, text, type) {
+    try {
+      var blob = new Blob([text], { type: type || "application/json;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+      return true;
+    } catch (e) {
+      logEvent("error", "导出失败", e.message);
+      toast("当前环境不支持导出，已写入日志", true);
+      return false;
+    }
+  }
+
+  /* ============ 报告 ============ */
+  function finish() {
+    state.phase = "done";
+    setInputEnabled(false);
+    var think = addThinking();
+    updateProgress();
+
+    var summary = state.records.map(function (r, i) {
+      return "Q" + (i + 1) + "（得分 " + r.eval.score + "/10）题目：" + r.q + "\n回答：" + r.answers.join(" / ").slice(0, 400);
+    }).join("\n\n");
+
+    var messages = [
+      { role: "system", content: "你是面试评估专家。根据以下面试记录生成评估报告，返回 JSON：{\"overall\":0-100整数,\"dimensions\":{\"专业知识\":0-100,\"项目经验\":0-100,\"沟通表达\":0-100,\"逻辑思维\":0-100,\"岗位匹配\":0-100},\"strengths\":[\"\"],\"weaknesses\":[\"\"],\"suggestions\":[\"\"],\"summary\":\"100字以内总评\"}" },
+      { role: "user", content: "岗位：" + state.jobTitle + "（" + state.category + "）\n面试记录：\n" + summary }
+    ];
+
+    callJSONSafe(messages, function (o) {
+      return o && typeof o.overall === "number" && o.dimensions && typeof o.dimensions["专业知识"] === "number";
+    }, function () { return localReport(); }, 1200).then(function (rep) {
+      if (think.parentNode) think.parentNode.removeChild(think);
+      state.report = rep;
+      renderReport(rep);
+      $("#iv-progress-fill").style.width = "100%";
+      logEvent("info", "报告生成完成", state.jobTitle + " · 综合分 " + rep.overall + " · 来源 " + (rep.local ? "离线规则" : "大模型"));
+      persistRecord(rep);
+    }).catch(function (e) {
+      if (think.parentNode) think.parentNode.removeChild(think);
+      // 失败也要有明确结果：写明原因 + 降级方案 + 可重试
+      logEvent("error", "报告生成失败", e.message);
+      addErrorCard("报告生成失败", "原因：" + e.message + "\n已改用离线规则生成报告，结果仍会保存到本机记录。", "重试生成报告", finish);
+      state.report = localReport();
+      state.report.failed = true;
+      renderReport(state.report);
+      persistRecord(state.report);
+    });
+  }
+
+  // 一场面试结束即固化到本机记录（数据不只活在聊天里）
+  function persistRecord(rep) {
+    var record = {
+      id: "iv-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6),
+      at: nowISO(),
+      startedAt: state.startedAt,
+      jobTitle: state.jobTitle,
+      category: state.category,
+      source: rep.local ? "offline" : "ai",
+      failed: !!rep.failed || !!state.hadError,
+      score: rep.overall,
+      questions: state.records.length,
+      records: state.records.map(function (r) {
+        return { q: r.q, answers: r.answers.slice(), eval: r.eval };
+      }),
+      report: rep
+    };
+    logEvent("info", "记录组装完成", "字段：" + Object.keys(record).join(",") + " · 岗位：" + (record.jobTitle || "(空)"));
+    var res = saveInterviewRecord(record);
+    if (!res.ok) {
+      addErrorCard("记录保存失败", "原因：" + res.message + "\n本次报告仍可查看，但不会写入本机记录。", "重试保存", function () { persistRecord(rep); });
+      return;
+    }
+    state.lastRecordId = record.id;
+    addOkCard("本次面试已保存到本机记录（" + fmtTime(record.at) + "），可在顶栏「记录」中查看与导出。");
+    logEvent("info", "面试记录已保存", record.jobTitle + " · " + record.questions + " 题 · " + record.source);
+  }
+
+  function localReport() {
+    var scores = state.records.map(function (r) { return r.eval.score; });
+    var avg = scores.length ? scores.reduce(function (a, b) { return a + b; }, 0) / scores.length : 0;
+    var overall = Math.round(avg * 10);
+    var best = null;
+    state.records.forEach(function (r) {
+      if (!best || r.eval.score > best.score) best = { score: r.eval.score, q: r.q };
+    });
+    return {
+      local: true,
+      overall: overall,
+      dimensions: { "专业知识": overall, "项目经验": Math.max(20, overall - 5), "沟通表达": Math.min(100, overall + 8), "逻辑思维": Math.max(20, overall - 3), "岗位匹配": Math.max(20, overall - 8) },
+      strengths: [
+        state.records.length ? "完成 " + state.records.length + " 道题的作答，回答态度完整" : "完成了本次模拟面试",
+        best ? "表现最好的一题拿到 " + best.score + "/10，体现了一定的岗位相关经验" : "表达基本能让人理解你的经历"
+      ],
+      weaknesses: [
+        "回答中缺少可量化的结果（数值、指标、规模）",
+        "对方法背后的原理与取舍讲得偏少",
+        state.records.length < TOTAL ? "面试未完整进行，题目覆盖不足" : "案例之间缺少与岗位要求的显式对应"
+      ],
+      suggestions: [
+        "用 STAR 结构组织回答：背景 - 任务 - 我的动作 - 量化结果",
+        "为每段经历准备 2-3 个可量化指标，先说结论再说过程",
+        "针对岗位 JD 的核心技能逐条自测，补齐薄弱项"
+      ],
+      summary: "本次为离线规则评测（临时假实现）：整体表现" + (overall >= 80 ? "良好" : overall >= 60 ? "中等" : "偏弱") + "，平均单题 " + avg.toFixed(1) + "/10。建议补充具体案例与量化数据；填入自己的 API Key 后可切换为大模型评估。"
+    };
+  }
+
+  function renderReport(rep, record) {
+    $("#rp-score").textContent = rep.overall;
+    var sumBox = $("#rp-summary");
+    sumBox.textContent = rep.summary || "";
+    fillList($("#rp-strengths"), rep.strengths);
+    fillList($("#rp-weaknesses"), rep.weaknesses);
+    fillList($("#rp-suggestions"), rep.suggestions);
+    $("#radar").innerHTML = buildRadar(rep.dimensions);
+
+    var meta = $("#rp-meta");
+    if (meta) {
+      meta.textContent = "";
+      if (record) {
+        var lb = sourceLabel(record.source, record.failed);
+        meta.textContent = "历史记录 · " + state.category + " · " + record.questions + " 题 · " + fmtTime(record.at) + " · " + lb.text + (record.source === "offline" ? "（临时假实现）" : "");
+      } else {
+        meta.textContent = (rep.local ? "本次来源：离线规则评测（临时假实现）" : "本次来源：大模型评测") + " · " + state.records.length + " 题";
+      }
+    }
+
+    if (rep.failed) {
+      var warn = document.createElement("div");
+      warn.className = "eval-sub";
+      warn.style.marginTop = "8px";
+      warn.style.color = "var(--red)";
+      warn.textContent = "本次大模型生成失败，报告由离线规则生成（详见运行日志）";
+      sumBox.appendChild(warn);
+    }
+
+    var box = $("#rp-review");
+    box.innerHTML = "";
+    state.records.forEach(function (r, i) {
+      var item = document.createElement("div");
+      item.className = "review-item";
+      var q = document.createElement("div");
+      q.className = "review-q";
+      var idx = document.createElement("span");
+      idx.className = "idx";
+      idx.textContent = "Q" + (i + 1);
+      var qt = document.createElement("span");
+      qt.textContent = r.q;
+      var sc = document.createElement("span");
+      sc.className = "sc";
+      sc.textContent = r.eval.score + " / 10";
+      q.appendChild(idx); q.appendChild(qt); q.appendChild(sc);
+      item.appendChild(q);
+
+      var a = document.createElement("div");
+      a.className = "review-a";
+      a.textContent = "你的回答：" + r.answers.join("\n") + "\n\n答到：" + (r.eval.strengths || []).join("；") + "\n遗漏：" + (r.eval.gaps || []).join("；");
+      item.appendChild(a);
+
+      var btn = document.createElement("button");
+      btn.className = "review-toggle";
+      btn.textContent = "展开回答";
+      btn.onclick = function () {
+        item.classList.toggle("open");
+        btn.textContent = item.classList.contains("open") ? "收起" : "展开回答";
+      };
+      item.appendChild(btn);
+      box.appendChild(item);
+    });
+
+    switchView("report");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function fillList(ul, arr) {
+    ul.innerHTML = "";
+    if (!arr || !arr.length) {
+      var li = document.createElement("li");
+      li.textContent = "—";
+      ul.appendChild(li);
+      return;
+    }
+    arr.forEach(function (x) {
+      var li = document.createElement("li");
+      li.textContent = esc(x);
+      ul.appendChild(li);
+    });
+  }
+
+  function buildRadar(dims) {
+    var keys = Object.keys(dims || {});
+    if (!keys.length) keys = ["专业知识", "项目经验", "沟通表达", "逻辑思维", "岗位匹配"];
+    var n = keys.length, cx = 150, cy = 150, r = 105;
+    var pt = function (i, v) {
+      var a = -Math.PI / 2 + i * 2 * Math.PI / n;
+      var rr = r * Math.max(0, Math.min(100, Number(v) || 0)) / 100;
+      return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
+    };
+    var svg = '<svg viewBox="0 0 300 300" width="100%" style="max-width:300px">';
+    // 网格
+    for (var g = 1; g <= 4; g++) {
+      var pts = [];
+      for (var i = 0; i < n; i++) pts.push(pt(i, g * 25).map(function (x) { return x.toFixed(1); }).join(","));
+      svg += '<polygon points="' + pts.join(" ") + '" fill="none" stroke="#E8EAEF" stroke-width="1"/>';
+    }
+    // 轴线与标签
+    for (var k = 0; k < n; k++) {
+      var p = pt(k, 100);
+      svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#E8EAEF" stroke-width="1"/>';
+      var lp = pt(k, 122);
+      var anchor = lp[0] > cx + 6 ? "start" : (lp[0] < cx - 6 ? "end" : "middle");
+      svg += '<text x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + 4).toFixed(1) + '" text-anchor="' + anchor + '" font-size="12" fill="#6B7280">' + keys[k] + '</text>';
+      svg += '<text x="' + lp[0].toFixed(1) + '" y="' + (lp[1] + 18).toFixed(1) + '" text-anchor="' + anchor + '" font-size="11" fill="#3B5BDB">' + Math.round(Number(dims[keys[k]]) || 0) + '</text>';
+    }
+    // 数据多边形
+    var dp = [];
+    for (var m = 0; m < n; m++) dp.push(pt(m, dims[keys[m]]).map(function (x) { return x.toFixed(1); }).join(","));
+    svg += '<polygon class="radar-poly" points="' + dp.join(" ") + '" fill="rgba(92,124,250,.28)" stroke="#3B5BDB" stroke-width="2" stroke-linejoin="round"/>';
+    for (var q = 0; q < n; q++) {
+      var vp = pt(q, dims[keys[q]]);
+      svg += '<circle cx="' + vp[0].toFixed(1) + '" cy="' + vp[1].toFixed(1) + '" r="3.5" fill="#3B5BDB"/>';
+    }
+    svg += "</svg>";
+    return svg;
+  }
+
+  /* ============ 办事路径与实现状态（临时假实现逐条标明） ============ */
+  var DEMO_SCENE = "求职者输入岗位，走完一场模拟面试，把评估报告存进本机记录，并在「记录」里被查到。";
+
+  var DEMO_STEPS = [
+    ["双击 index.html", "首屏显示「AI 面试官」，模式徽标为「离线模式」，首页写明哪些能力是临时假实现。"],
+    ["点顶栏「路径/状态」", "抽屉出现这句话的办事场景、编号步骤与组成部分清单；带橙色「临时假实现」标签的条目就是占位实现。"],
+    ["在岗位框输入「护士」，点「开始面试」", "出现归类条「医疗教育 · 护士」，右侧下拉可手动纠正大类。"],
+    ["点「确认，开始面试」", "进入面试页，进度显示「第 1 / 6 题」，题目下方标注「临时假实现：离线题库」。"],
+    ["输入一段回答，点「发送」（或按 Enter）", "出现本题点评卡片：得分 + 答到 / 遗漏 / 参考要点，并标注「临时假实现：规则评分」。"],
+    ["连续作答到第 6 题", "每题都有点评卡片，进度条推进到 6 / 6，不会出现空白或卡死。"],
+    ["点「结束并生成报告」", "报告页出现综合评分、五维雷达图、优势/不足/建议与逐题回顾；元信息标注「离线规则评测（临时假实现）」。"],
+    ["看对话末尾与顶栏", "出现「✓ 本次面试已保存到本机记录」，顶栏「记录」徽标加 1。"],
+    ["点顶栏「记录」→ 某条记录点「查看」", "历史详情显示该场的大类、时间、得分与逐题回顾；也可删除或导出 JSON。"],
+    ["点顶栏「日志」", "列出启动、开始面试、报告生成、记录保存等记录；出现失败时会有红色 error 行。"],
+    ["（可选）首页填入自己的 API Key，点「接入 AI」", "徽标变「已接入 AI」，之后的出题 / 点评 / 报告改用模型生成，不再是临时假实现。"],
+    ["（可选）执行 node tools/smoke.mjs", "终端输出各场景 PASS 与「全部通过」，可据此换环境复现同一条路径。"]
+  ];
+
+  var IMPL_PARTS = [
+    { n: "岗位输入与分类", d: "上游：首页岗位文本；下游：出题模块。离线用关键词表，接入 AI 后由模型归类并给出理由。", fake: true },
+    { n: "离线题库", d: "上游：大类；下游：对话区。每类 8 题随机抽，替代真实模型出题。", fake: true },
+    { n: "面试对话状态机", d: "上游：题目；下游：点评、记录。控制 6 题进度、追问与结束。", fake: false },
+    { n: "AI 适配层", d: "上游：对话模块；下游：出题 / 点评 / 报告。只在使用者填入自己的 Key 时调用官方接口。", fake: false },
+    { n: "规则点评", d: "上游：候选人回答；下游：点评卡片。按长度与结构化词给分。", fake: true },
+    { n: "规则报告", d: "上游：逐题得分；下游：报告页。由平均分推算五维分数。", fake: true },
+    { n: "记录存储", d: "上游：报告；下游：记录页 / 导出。真实写入本机浏览器，最多 20 场。", fake: false },
+    { n: "运行日志", d: "上游：所有模块；下游：日志抽屉 / 导出。真实记录关键事件与报错。", fake: false },
+    { n: "结果展示与路径/状态", d: "上游：各模块状态；下游：使用者。三视图 + 本抽屉，标出假实现。", fake: false },
+    { n: "门禁 / 冒烟 / 发布回滚", d: "上游：源码与文档；下游：可复现的验证输出与可退回版本。", fake: false }
+  ];
+
+  function renderGuide() {
+    var scene = $("#guide-scene");
+    scene.textContent = DEMO_SCENE;
+
+    var steps = $("#guide-steps");
+    steps.innerHTML = "";
+    DEMO_STEPS.forEach(function (s) {
+      var li = document.createElement("li");
+      var op = document.createElement("div");
+      op.className = "op";
+      op.textContent = "操作：" + s[0];
+      var ob = document.createElement("div");
+      ob.className = "ob";
+      ob.textContent = "预期现象：" + s[1];
+      li.appendChild(op);
+      li.appendChild(ob);
+      steps.appendChild(li);
+    });
+
+    var box = $("#impl-list");
+    box.innerHTML = "";
+    IMPL_PARTS.forEach(function (p) {
+      var row = document.createElement("div");
+      row.className = "impl-item";
+      var n = document.createElement("div");
+      n.className = "n";
+      n.textContent = p.n;
+      var tag = document.createElement("span");
+      tag.className = "impl-tag " + (p.fake ? "fake" : "real");
+      tag.textContent = p.fake ? "临时假实现" : "真实实现";
+      n.appendChild(tag);
+      var d = document.createElement("div");
+      d.className = "d";
+      d.textContent = p.d;
+      row.appendChild(n);
+      row.appendChild(d);
+      box.appendChild(row);
+    });
+  }
+
+  function openGuideDrawer() {
+    renderGuide();
+    $("#mask").classList.remove("hidden");
+    $("#guide-drawer").classList.remove("hidden");
+  }
+  function closeGuideDrawer() { $("#guide-drawer").classList.add("hidden"); }
+
+  /* ============ 设置面板 ============ */
+  function syncSettingsUI() {
+    Array.prototype.forEach.call($("#mode-radios").children, function (el) {
+      el.classList.toggle("active", el.dataset.mode === settings.mode);
+    });
+    $("#set-key").value = settings.apiKey;
+    $("#set-model").value = settings.model;
+    $("#field-key").classList.toggle("hidden", settings.mode !== "direct");
+    updateModeUI();
+  }
+
+  // 模式徽标与 Key 输入区（首页 + 面试页共用一处状态）
+  function updateModeUI() {
+    var online = isOnline();
+    var label = online ? "已接入 DeepSeek · 使用你的 Key" : "离线模式 · 内置题库";
+
+    ["#iv-mode-badge", "#home-mode-badge"].forEach(function (sel) {
+      var badge = $(sel);
+      if (!badge) return;
+      badge.classList.toggle("online", online);
+      badge.textContent = "";
+      badge.appendChild(document.createElement("i"));
+      badge.appendChild(document.createTextNode(online ? "已接入 AI" : "离线模式"));
+    });
+
+    $("#iv-key-disconnect").classList.toggle("hidden", !online);
+    $("#home-key-disconnect").classList.toggle("hidden", !online);
+    $("#iv-key").placeholder = online
+      ? "已接入 AI，可粘贴新 Key 覆盖"
+      : "填入你自己的 API Key 启用 AI（不填=离线模式）";
+    $("#home-key").placeholder = online
+      ? "已接入 AI，可粘贴新 Key 覆盖"
+      : "填入你自己的 API Key 即可启用 AI（不填则全程离线）";
+    $("#home-hint").textContent = label + "｜本站不内置任何 API Key，AI 能力完全使用你自己的密钥";
+  }
+
+  function openDrawer() {
+    syncSettingsUI();
+    $("#test-result").textContent = "";
+    $("#mask").classList.remove("hidden");
+    $("#drawer").classList.remove("hidden");
+  }
+  function closeDrawer() {
+    $("#mask").classList.add("hidden");
+    $("#drawer").classList.add("hidden");
+    closeLogDrawer();
+    closeGuideDrawer();
+  }
+
+  Array.prototype.forEach.call($("#mode-radios").children, function (el) {
+    el.onclick = function () {
+      settings.mode = el.dataset.mode;
+      syncSettingsUI();
+    };
+  });
+
+  $("#btn-settings").onclick = openDrawer;
+  $("#mask").onclick = closeDrawer;
+  $("#btn-save").onclick = function () {
+    settings.apiKey = $("#set-key").value.trim();
+    settings.model = $("#set-model").value.trim() || "deepseek-chat";
+    if (settings.mode === "direct" && !settings.apiKey) settings.mode = "offline"; // 没填 Key 就只能是离线
+    if (!saveSettings()) {
+      logEvent("error", "设置保存失败", "本机存储不可写，本次改动只在当前页面生效，关闭后丢失。");
+      toast("设置保存失败：本机存储不可写，请检查浏览器权限后重试", true);
+      return;
+    }
+    syncSettingsUI();
+    toast("已保存");
+    closeDrawer();
+  };
+  $("#btn-test").onclick = function () {
+    var out = $("#test-result");
+    out.textContent = "测试中…";
+    var msgs = [{ role: "user", content: "回复两个字：正常" }];
+    callText(msgs, 0, 20).then(function (t) {
+      out.textContent = "连接成功：" + (t || "").slice(0, 40);
+    }).catch(function (e) {
+      out.textContent = "失败：" + e.message;
+    });
+  };
+
+  // 接入：使用使用者自己填写的 Key（首页与面试页共用）
+  function connectWithKey(inputSel) {
+    var box = $(inputSel);
+    var k = box.value.trim();
+    if (!k) {
+      toast("请先填入你自己的 API Key；不填则继续使用离线模式", true);
+      box.focus();
+      return;
+    }
+    var prev = { mode: settings.mode, apiKey: settings.apiKey };
+    settings.apiKey = k;
+    settings.mode = "direct";
+    if (!saveSettings()) {
+      settings.mode = prev.mode; settings.apiKey = prev.apiKey;
+      logEvent("error", "接入 AI 失败", "本机存储不可写，未切换模式，未保留本次填入的 Key。");
+      toast("接入失败：本机存储不可写，请检查浏览器权限后重试", true);
+      return;
+    }
+    box.value = "";
+    syncSettingsUI();
+    logEvent("info", "接入 AI", "使用使用者自己填写的 Key（仅存本机，未写入代码或仓库）");
+    toast("已接入 AI，后续提问、点评与报告均由你的 Key 驱动");
+    refreshCurrentQuestion();
+  }
+  function disconnectKey() {
+    var prev = settings.mode;
+    settings.mode = "offline";
+    if (!saveSettings()) {
+      settings.mode = prev;
+      logEvent("error", "切回离线失败", "本机存储不可写，模式未改变。");
+      toast("切回离线失败：本机存储不可写，请检查浏览器权限后重试", true);
+      return;
+    }
+    syncSettingsUI();
+    logEvent("info", "切回离线模式");
+    toast("已切回离线模式");
+  }
+
+  $("#iv-key-connect").onclick = function () { connectWithKey("#iv-key"); };
+  $("#home-key-connect").onclick = function () { connectWithKey("#home-key"); };
+  $("#iv-key").onkeydown = function (e) { if (e.key === "Enter") connectWithKey("#iv-key"); };
+  $("#home-key").onkeydown = function (e) { if (e.key === "Enter") connectWithKey("#home-key"); };
+  $("#iv-key-disconnect").onclick = disconnectKey;
+  $("#home-key-disconnect").onclick = disconnectKey;
+
+  // 当前题目尚未作答时，切换接入后重新出题，让 AI 接管本题
+  function refreshCurrentQuestion() {
+    if (state.busy) return;
+    if (!(state.phase === "question" && state.current && state.current.answers.length === 0)) return;
+    var box = $("#msgs");
+    for (var i = box.children.length - 1; i >= 0; i--) {
+      if (box.children[i].className === "bubble ai") { box.removeChild(box.children[i]); break; }
+    }
+    if (state.history.length && state.history[state.history.length - 1].role === "assistant") state.history.pop();
+    askQuestion();
+  }
+
+  /* ============ 事件绑定 ============ */
+  $("#btn-start").onclick = onStartClick;
+  $("#job-input").onkeydown = function (e) {
+    if (e.key === "Enter") onStartClick();
+  };
+  $("#job-input").oninput = function () {
+    lastClassify = null;
+    $("#classify-bar").classList.add("hidden");
+    $("#btn-start").textContent = "开始面试";
+    Array.prototype.forEach.call($("#chips").children, function (x) { x.classList.remove("active"); });
+  };
+  $("#btn-send").onclick = submitAnswer;
+  $("#btn-finish").onclick = function () {
+    if (state.busy) return;
+    var cur = state.current;
+    var recorded = cur && state.records.some(function (r) { return r.q === cur.q; });
+    if (cur && cur.answers.length && !recorded) {
+      state.records.push({ q: cur.q, answers: cur.answers.slice(), eval: localEval(cur.q, cur.answers.join(" ")) });
+    }
+    finish();
+  };
+  $("#answer-input").onkeydown = function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitAnswer(); }
+  };
+  $("#answer-input").oninput = function () {
+    this.style.height = "auto";
+    this.style.height = Math.min(160, this.scrollHeight) + "px";
+  };
+  $("#btn-again").onclick = function () { startInterview({ category: state.category, normalized: state.jobTitle }); };
+  $("#btn-change").onclick = function () {
+    lastClassify = null;
+    $("#classify-bar").classList.add("hidden");
+    $("#btn-start").textContent = "开始面试";
+    $("#job-input").value = "";
+    switchView("setup");
+  };
+
+  /* ============ 记录 / 日志 入口 ============ */
+  $("#btn-history").onclick = showHistoryView;
+  $("#btn-logs").onclick = openLogDrawer;
+  $("#btn-guide").onclick = openGuideDrawer;
+  $("#btn-guide-close").onclick = closeDrawer;
+  $("#btn-back-home").onclick = function () { switchView("setup"); };
+  $("#btn-log-close").onclick = closeDrawer;
+  $("#btn-export").onclick = function () {
+    var payload = { exportedAt: nowISO(), app: "AI 面试官", count: history.length, records: history };
+    if (downloadFile("interview-history-" + Date.now() + ".json", JSON.stringify(payload, null, 2))) {
+      logEvent("info", "导出面试记录", history.length + " 条");
+      toast("已导出 " + history.length + " 条记录");
+    }
+  };
+  $("#btn-clear-history").onclick = function () {
+    if (!history.length) { toast("当前没有记录"); return; }
+    if (!window.confirm("确定清空全部 " + history.length + " 条面试记录？清空前会先在本机留一份备份。")) return;
+    lsSet(BACKUP_KEY, { at: nowISO(), records: history.slice() });
+    history = [];
+    lsSet(HISTORY_KEY, history);
+    logEvent("warn", "清空了全部面试记录（清空前已留备份）");
+    renderHistory();
+    toast("已清空记录");
+  };
+  $("#btn-export-log").onclick = function () {
+    var text = logs.map(function (x) {
+      return fmtTime(x.t) + " [" + x.level + "] " + x.msg + (x.detail ? " — " + x.detail : "");
+    }).join("\n");
+    if (downloadFile("interview-logs-" + Date.now() + ".txt", text || "", "text/plain;charset=utf-8")) {
+      toast("已导出 " + logs.length + " 条日志");
+    }
+  };
+  $("#btn-clear-log").onclick = function () {
+    logs = [];
+    lsSet(LOG_KEY, logs);
+    $("#log-alert").classList.add("hidden");
+    renderLogs();
+    toast("已清空日志");
+  };
+
+  /* ============ 初始化 ============ */
+  buildChips();
+  buildSelect();
+  syncSettingsUI();
+  renderGuide();
+  renderHistoryBadge();
+  renderLogs();
+  switchView("setup");
+  logEvent("info", "应用启动", "模式：" + (isOnline() ? "大模型（使用者自己的 Key）" : "离线"));
+  if (settingsNotice) logEvent(settingsNotice.level, settingsNotice.msg, settingsNotice.detail);
+  if (!isOnline()) {
+    setTimeout(function () { toast("当前为离线模式：填入你自己的 API Key 即可启用 AI"); }, 400);
+  }
+
+  /* ============ 对外接口面：供浏览器控制台与 tools/probe.mjs 按约定调用 ============ */
+  window.AIInterviewer = {
+    saveInterviewRecord: saveInterviewRecord,
+    getInterviewRecord: getInterviewRecord,
+    validateRecord: validateRecord,
+    HISTORY_KEY: HISTORY_KEY,
+    BACKUP_KEY: BACKUP_KEY,
+    TOTAL: TOTAL
+  };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+version: index-20261128-233119.html
+time: 2026-11-28T15:31:19.589Z
+source: index.html (100679 bytes)
+previous: index-20261118-204743.html
+rollback: node tools/release.mjs --rollback index-20261128-233119.html

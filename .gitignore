@@ -1,0 +1,16 @@
+# 本地配置（密钥只放本地，不写进仓库）
+config.json
+.env
+
+# 系统与临时文件
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+
+# 交付打包与 IDE 项目数据（不进仓库）
+*.zip
+.codebuddy/
+
+# 回滚演练临时留存的坏版本（不是可回滚的发布版本）
+releases/index-before-rollback-*.html
